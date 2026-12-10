@@ -15,6 +15,7 @@
 #   preview-macos/latest/manifest.json
 #
 # 本文件需同步到承载构建的 GitHub 仓（BUJING_GHA_REPO）。
+# 联邦发现壳复用本 workflow：CNB 传入 shell_kind=discovery（concurrency / 产物名分轨）。
 name: Bujing Preview Shell macOS
 
 on:
@@ -44,11 +45,21 @@ on:
         required: false
         default: "3.47.3"
         type: string
+      shell_kind:
+        description: preview（默认）或 discovery（联邦发现壳；concurrency / 产物名分轨）
+        required: false
+        default: "preview"
+        type: string
+      platform_url:
+        description: 发现壳烘焙的 Platform 公网地址（仅 shell_kind=discovery）
+        required: false
+        default: ""
+        type: string
 
-run-name: bujing-preview-macos-${{ inputs.build_name }}-${{ inputs.build_number }}
+run-name: bujing-${{ inputs.shell_kind || 'preview' }}-macos-${{ inputs.build_name }}-${{ inputs.build_number }}
 
 concurrency:
-  group: bujing-preview-macos
+  group: bujing-${{ inputs.shell_kind || 'preview' }}-macos
   cancel-in-progress: false
 
 permissions:
@@ -106,9 +117,11 @@ jobs:
       - name: Build unsigned macOS zip
         working-directory: src
         env:
+          BUJING_SHELL_KIND: ${{ inputs.shell_kind || 'preview' }}
+          BUJING_PLATFORM_PUBLIC_URL: ${{ inputs.platform_url }}
           BUJING_PREVIEW_SHELL_BUILD_NAME: ${{ inputs.build_name }}
           BUJING_PREVIEW_SHELL_BUILD_NUMBER: ${{ inputs.build_number }}
-          BUJING_PREVIEW_DESKTOP_OUT: ${{ github.workspace }}/out/Bujing-preview-macos.zip
+          BUJING_PREVIEW_DESKTOP_OUT: ${{ github.workspace }}/out/Bujing-${{ inputs.shell_kind || 'preview' }}-macos.zip
           BUJING_PREVIEW_DESKTOP_SYMBOLS_OUT: ${{ github.workspace }}/out/symbols
         run: |
           set -euo pipefail
@@ -126,10 +139,10 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: bujing-preview-macos-${{ inputs.build_name }}-${{ inputs.build_number }}
+          name: bujing-${{ inputs.shell_kind || 'preview' }}-macos-${{ inputs.build_name }}-${{ inputs.build_number }}
           path: |
-            ${{ github.workspace }}/out/Bujing-preview-macos.zip
-            ${{ github.workspace }}/out/Bujing-preview-macos.zip.meta.json
+            ${{ github.workspace }}/out/Bujing-${{ inputs.shell_kind || 'preview' }}-macos.zip
+            ${{ github.workspace }}/out/Bujing-${{ inputs.shell_kind || 'preview' }}-macos.zip.meta.json
             ${{ github.workspace }}/out/symbols/*.symbols
           if-no-files-found: error
           retention-days: 7

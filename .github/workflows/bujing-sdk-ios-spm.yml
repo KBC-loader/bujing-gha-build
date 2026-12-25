@@ -36,8 +36,9 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
-    timeout-minutes: 90
+    # 2026-12：Apple Silicon 缺货，临时 macos-26-intel；容量恢复后改回 macos-latest。
+    runs-on: macos-26-intel
+    timeout-minutes: 120
     steps:
       - name: Download staged source
         env:

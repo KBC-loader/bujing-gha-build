@@ -72,8 +72,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-latest
-    timeout-minutes: 60
+    # 2026-12：GitHub 托管 Apple Silicon 容量不足，macos-latest 常 15 分钟拿不到机器。
+    # 临时改 macos-26-intel（仍是 macOS 26 / Xcode 26，IPA 仍编 iOS arm64）。
+    # ARM 容量恢复后改回 macos-latest。
+    runs-on: macos-26-intel
+    timeout-minutes: 90
 
     steps:
       - name: Download staged source
@@ -107,8 +110,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/Library/Caches/CocoaPods
-          key: bujing-preview-ipa-pods-${{ hashFiles('src/mobile/pubspec.lock') }}
-          restore-keys: bujing-preview-ipa-pods-
+          key: bujing-preview-ipa-pods-${{ runner.arch }}-${{ hashFiles('src/mobile/pubspec.lock') }}
+          restore-keys: bujing-preview-ipa-pods-${{ runner.arch }}-
 
       - name: Build unsigned IPA
         working-directory: src

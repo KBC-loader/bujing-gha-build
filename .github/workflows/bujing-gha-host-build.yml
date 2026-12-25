@@ -55,8 +55,11 @@ permissions:
 
 jobs:
   build:
-    runs-on: ${{ fromJSON('{"windows":"windows-latest","ios":"macos-latest","ios-sdk":"macos-latest","macos":"macos-latest"}')[inputs.target] }}
-    timeout-minutes: ${{ fromJSON('{"windows":30,"ios":60,"ios-sdk":60,"macos":60}')[inputs.target] }}
+    # 2026-12：Apple Silicon 缺货，iOS / iOS SDK / macOS 临时 macos-26-intel
+    # （对齐原 macos-latest 的 macOS 26 / Xcode 26）。容量恢复后改回 macos-latest。
+    # 预览壳 macOS 仍走 bujing-preview-macos.yml 的 macos-15-intel + Xcode 16.4。
+    runs-on: ${{ fromJSON('{"windows":"windows-latest","ios":"macos-26-intel","ios-sdk":"macos-26-intel","macos":"macos-26-intel"}')[inputs.target] }}
+    timeout-minutes: ${{ fromJSON('{"windows":30,"ios":90,"ios-sdk":120,"macos":120}')[inputs.target] }}
 
     steps:
       - name: Download staged host source (Unix)
@@ -231,6 +234,16 @@ jobs:
             fi
             APP="${apps[0]}"
           fi
+          # 签名/侧载工具常无法解析 Assets.car，需在 .app 根放置无透明松散 PNG
+          #（stage 由 writeIosOpaqueAppIcons 写入 branding/ios-loose-icons/）。
+          LOOSE_ICONS="branding/ios-loose-icons"
+          if [ ! -d "$LOOSE_ICONS" ]; then
+            echo "missing $LOOSE_ICONS; Platform stage should have written opaque loose AppIcons" >&2
+            exit 1
+          fi
+          cp -f "$LOOSE_ICONS"/*.png "$APP/"
+          echo "loose iOS icons in $APP:"
+          ls -la "$APP"/*.png
           mkdir -p "$RUNNER_TEMP/artifact/ios"
           rm -rf "$RUNNER_TEMP/artifact/ios/Payload"
           mkdir -p "$RUNNER_TEMP/artifact/ios/Payload"

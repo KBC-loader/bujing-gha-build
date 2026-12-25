@@ -3,7 +3,7 @@
 # 触发：CNB main push 的 build-preview-macos 任务构建源码包 → 上传七牛 →
 #       workflow_dispatch 调本 workflow。也可在 Actions 页手动 Run workflow。
 #
-# 为什么在 GitHub 而不是 CNB：macOS 桌面编译需要 macos-latest runner，CNB 只有 Linux。
+# 为什么在 GitHub 而不是 CNB：macOS 桌面编译需要 macOS runner，CNB 只有 Linux。
 # 这不是下载中心里按项目出的 macos_app 正式包。本轮不做 Apple 公证或 DMG。
 #
 # 本 workflow 只做「编译 + 上传 Actions artifact」，**不直传七牛**
@@ -68,11 +68,13 @@ permissions:
 jobs:
   build:
     # GitHub 已于 2026-11-02 下线 macos-14（报 macos-14-arm64-us-default not supported）。
-    # 勿用 macos-latest：镜像默认易带上 Xcode 26 / SDK 26（12.x 启动即崩）。
-    # 固定 macos-15 + Xcode 16.4：仍是 15.x SDK，且带上 16.2 没有的 Swift 6.1 / macOS 15.5
+    # 勿用 macos-latest / macos-26-intel：镜像默认易带上 Xcode 26 / SDK 26（12.x 启动即崩）。
+    # 固定 Xcode 16.4：仍是 15.x SDK，且带上 16.2 没有的 Swift 6.1 / macOS 15.5
     # （shared_preferences 尾逗号、StoreKit introductoryOfferEligibility）。
-    runs-on: macos-15
-    timeout-minutes: 90
+    # 2026-12：Apple Silicon 的 macos-15 同样缺货，临时改 macos-15-intel（同镜像、仍钉 16.4）。
+    # ARM 容量恢复后改回 macos-15。
+    runs-on: macos-15-intel
+    timeout-minutes: 120
 
     steps:
       - name: Download staged source
@@ -111,8 +113,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/Library/Caches/CocoaPods
-          key: bujing-preview-macos-pods-${{ hashFiles('src/mobile/pubspec.lock') }}
-          restore-keys: bujing-preview-macos-pods-
+          key: bujing-preview-macos-pods-${{ runner.arch }}-${{ hashFiles('src/mobile/pubspec.lock') }}
+          restore-keys: bujing-preview-macos-pods-${{ runner.arch }}-
 
       - name: Build unsigned macOS zip
         working-directory: src
